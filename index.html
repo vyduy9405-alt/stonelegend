@@ -1,0 +1,820 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>焰霜战记 · Ember & Frost</title>
+<style>
+  :root{
+    --fire:#ff6a3d; --fire2:#b3261e; --frost:#5fb8ff; --frost2:#2a5fa8;
+    --bg:#0f1320; --panel:#1a2030; --ink:#e8edf5; --gold:#ffd24a; --good:#5fd07a;
+  }
+  *{box-sizing:border-box; font-family:"PingFang SC","Microsoft YaHei",system-ui,sans-serif;}
+  body{margin:0;background:radial-gradient(circle at 50% 0%,#1c2540,#0f1320 70%);color:var(--ink);height:100vh;overflow:hidden;}
+  #app{display:flex;flex-direction:column;height:100vh;padding-right:236px;}
+  /* start screen */
+  #start{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:24px;z-index:50;background:rgba(8,10,20,.96);}
+  #start h1{font-size:46px;margin:0;background:linear-gradient(90deg,var(--fire),#fff,var(--frost));-webkit-background-clip:text;background-clip:text;color:transparent;letter-spacing:4px;}
+  #start p{opacity:.7;margin:0 0 10px;}
+  .classpick{display:flex;gap:28px;}
+  .classcard{width:240px;padding:22px;border-radius:14px;cursor:pointer;border:2px solid #2c3550;background:var(--panel);transition:.15s;}
+  .classcard:hover{transform:translateY(-4px);border-color:var(--gold);}
+  .classcard h2{margin:0 0 6px;}
+  .classcard.fire h2{color:var(--fire);} .classcard.frost h2{color:var(--frost);}
+  .classcard small{opacity:.6;}
+  .classcard ul{padding-left:18px;font-size:13px;opacity:.85;line-height:1.6;}
+  /* board layout */
+  .heroRow,.boardRow,.handRow{display:flex;align-items:center;justify-content:center;gap:10px;}
+  .lane{flex:1;display:flex;flex-direction:column;justify-content:center;gap:6px;padding:6px 12px;}
+  .boardRow{min-height:118px;height:118px;flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;}
+  .sidebar{width:220px;padding:10px;display:flex;flex-direction:column;gap:8px;}
+  #log{flex:1;background:#10141f;border-radius:10px;padding:8px;font-size:12px;overflow-y:auto;line-height:1.5;border:1px solid #222b40;}
+  #log div{padding:2px 0;border-bottom:1px solid #1b2233;opacity:.9;}
+  /* hero */
+  .hero{width:120px;height:120px;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative;border:4px solid #333;cursor:default;background:#222a3d;}
+  .hero.fire{box-shadow:0 0 22px rgba(255,106,61,.4);border-color:var(--fire2);}
+  .hero.frost{box-shadow:0 0 22px rgba(95,184,255,.4);border-color:var(--frost2);}
+  .hero .hp{position:absolute;bottom:-6px;right:-2px;background:#c0392b;border-radius:50%;width:34px;height:34px;display:flex;align-items:center;justify-content:center;font-weight:700;border:2px solid #fff;}
+  .hero .armor{position:absolute;bottom:-6px;left:-2px;background:#7f8c9b;border-radius:50%;width:30px;height:30px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px;border:2px solid #fff;}
+  .hero .name{font-size:13px;opacity:.85;} .hero .cls{font-size:11px;opacity:.6;}
+  .hero.target{outline:3px solid var(--good);cursor:pointer;} .hero.frozen{filter:hue-rotate(160deg) brightness(1.2);}
+  .heropower{width:62px;height:62px;border-radius:50%;background:#2b3550;border:2px solid var(--gold);display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:11px;cursor:pointer;text-align:center;line-height:1.1;}
+  .heropower.disabled{opacity:.35;cursor:not-allowed;border-color:#555;}
+  .heropower b{font-size:18px;}
+  .weaponSlot{width:62px;height:62px;border-radius:10px;background:#2b2030;border:2px solid #8a5a2b;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:11px;}
+  .weaponSlot.empty{opacity:.25;border-style:dashed;}
+  .manabar{font-size:14px;color:var(--frost);font-weight:700;}
+  /* cards & minions */
+  .card{width:96px;height:132px;border-radius:10px;background:linear-gradient(160deg,#2a3148,#1a2030);position:relative;cursor:pointer;padding:6px;font-size:11px;flex-shrink:0;transition:.12s;border:2px solid #44506e;}
+  .card:hover{transform:translateY(-8px);z-index:5;}
+  .card .cost{position:absolute;top:-8px;left:-8px;width:26px;height:26px;border-radius:50%;background:#2a78d8;display:flex;align-items:center;justify-content:center;font-weight:700;border:2px solid #fff;color:#fff;}
+  .card .nm{font-weight:700;text-align:center;margin-top:14px;font-size:12px;}
+  .card .tx{margin-top:4px;opacity:.85;font-size:10px;text-align:center;line-height:1.25;}
+  .card .stats{position:absolute;bottom:4px;width:100%;left:0;display:flex;justify-content:space-between;padding:0 6px;font-weight:700;}
+  .card .atk{color:#ffd24a;} .card .hp{color:#ff6b6b;}
+  .card .rar{position:absolute;bottom:4px;left:50%;transform:translateX(-50%);font-size:9px;opacity:.5;}
+  .card.spell{border-color:#7a5fd0;} .card.weapon{border-color:#c08a3a;}
+  .card.legendary{border-color:var(--gold);box-shadow:0 0 10px rgba(255,210,74,.4);}
+  .card.unplayable{opacity:.45;cursor:not-allowed;} .card.unplayable:hover{transform:none;}
+  .minion{width:86px;height:104px;border-radius:10px;background:linear-gradient(160deg,#33405e,#202a40);position:relative;padding:4px;font-size:10px;text-align:center;cursor:pointer;border:2px solid #50607f;flex-shrink:0;}
+  .minion .nm{font-weight:700;margin-top:18px;font-size:11px;}
+  .minion .tx{font-size:9px;opacity:.8;margin-top:2px;line-height:1.2;}
+  .minion .atk{position:absolute;bottom:2px;left:4px;color:#ffd24a;font-weight:700;font-size:15px;}
+  .minion .hp{position:absolute;bottom:2px;right:4px;color:#ff6b6b;font-weight:700;font-size:15px;}
+  .minion.taunt{border-color:#c9a14a;box-shadow:0 0 0 3px rgba(201,161,74,.25) inset;}
+  .minion.shield{box-shadow:0 0 12px 2px var(--gold);border-color:var(--gold);}
+  .minion.canattack{outline:2px solid var(--good);}
+  .minion.attacker{outline:3px solid #fff;}
+  .minion.target{outline:3px solid var(--good);cursor:pointer;}
+  .minion.frozen{filter:hue-rotate(170deg) brightness(1.25) saturate(1.4);}
+  .badges{position:absolute;top:2px;right:2px;display:flex;flex-direction:column;gap:1px;font-size:9px;}
+  .badge{background:#000a;border-radius:3px;padding:0 3px;}
+  /* controls */
+  #controls{position:fixed;right:10px;top:52px;bottom:10px;width:216px;display:flex;flex-direction:column;gap:10px;align-items:center;z-index:30;background:rgba(12,16,26,.82);border:1px solid #243049;border-radius:12px;padding:12px 8px;}
+  #endturn{padding:14px 18px;border-radius:30px;background:linear-gradient(90deg,#3a8f4d,#2c6e3b);color:#fff;border:none;font-size:16px;font-weight:700;cursor:pointer;box-shadow:0 4px 12px #0007;width:90%;flex-shrink:0;}
+  #endturn.wait{background:#555;cursor:default;}
+  #weather{padding:6px 12px;border-radius:20px;font-size:12px;font-weight:700;text-align:center;}
+  #weather.ember{background:linear-gradient(90deg,#b3261e,#ff6a3d);}
+  #weather.winter{background:linear-gradient(90deg,#2a5fa8,#5fb8ff);}
+  #weather.none{display:none;}
+  .turnbanner{position:fixed;top:46%;left:50%;transform:translateX(-50%);font-size:34px;font-weight:800;padding:14px 40px;border-radius:14px;background:#000b;z-index:40;pointer-events:none;opacity:0;transition:opacity .3s;}
+  #gameover{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:20px;background:rgba(5,7,15,.94);z-index:60;}
+  #gameover h1{font-size:64px;margin:0;}
+  #gameover.win{background:radial-gradient(circle at 50% 38%,rgba(34,86,52,.96),rgba(5,7,15,.97));}
+  #gameover.win h1{animation:pop .6s ease;text-shadow:0 0 28px rgba(95,208,122,.8);}
+  #gameover.lose h1{text-shadow:0 0 22px rgba(255,107,107,.6);}
+  @keyframes pop{0%{transform:scale(.3);opacity:0}55%{transform:scale(1.2)}100%{transform:scale(1)}}
+  .conf{font-size:46px;letter-spacing:8px;animation:floaty 2s ease-in-out infinite;}
+  @keyframes floaty{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
+  #goSub{text-align:center;max-width:440px;line-height:1.7;opacity:.9;font-size:15px;}
+  #goStats{font-size:13px;opacity:.6;}
+  button.again{padding:13px 30px;border-radius:24px;border:none;background:var(--gold);font-weight:700;cursor:pointer;font-size:16px;box-shadow:0 4px 16px rgba(255,210,74,.4);}
+  button.again:hover{filter:brightness(1.1);}
+  .hint{font-size:12px;opacity:.6;text-align:center;}
+  /* 开发者模式 */
+  #devbtn{position:fixed;top:8px;right:12px;z-index:45;width:36px;height:36px;border-radius:9px;
+    background:rgba(20,26,40,.85);border:1px solid #2c3550;color:#9fb0c8;display:none;
+    align-items:center;justify-content:center;font-size:18px;cursor:pointer;user-select:none;}
+  #devbtn:hover{color:#fff;border-color:var(--gold);}
+  #devmodal{position:fixed;inset:0;display:none;align-items:center;justify-content:center;
+    background:rgba(5,7,15,.72);z-index:70;}
+  #devmodal .box{background:var(--panel);border:1px solid #2c3550;border-radius:14px;padding:24px;
+    display:flex;flex-direction:column;gap:14px;align-items:center;width:280px;max-width:86vw;}
+  #devmodal h3{margin:0;font-size:18px;}
+  #devcode{padding:11px;border-radius:8px;border:1px solid #44506e;background:#10141f;color:var(--ink);
+    width:100%;font-size:18px;text-align:center;letter-spacing:3px;}
+  #devmsg{font-size:12px;height:14px;color:#ff6b6b;}
+  .devrow{display:flex;gap:10px;width:100%;}
+  .devrow button{flex:1;padding:11px;border-radius:8px;border:none;cursor:pointer;font-weight:700;font-size:14px;}
+  .devrow .ok{background:var(--gold);} .devrow .cancel{background:#404a63;color:#cfd8e6;}
+  /* ===== 手机 / 窄屏自适应 ===== */
+  @media (max-width:820px){
+    #app{padding-right:0;padding-bottom:84px;}           /* 右侧不再留控制栏位置，底部留出操作栏 */
+    #controls{left:4px;right:4px;top:auto;bottom:4px;width:auto;height:auto;
+      flex-direction:row;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px;padding:8px;}
+    #controls #log{display:none;}                          /* 手机隐藏日志，靠横幅与棋盘看状态 */
+    #endturn{width:auto;flex:1;min-width:130px;font-size:15px;padding:12px 14px;}
+    #manaLabel{font-size:13px;}
+    #weather{font-size:11px;padding:5px 9px;}
+    .classpick{flex-direction:column;gap:14px;}
+    .classcard{width:84vw;max-width:330px;}
+    #start h1{font-size:34px;letter-spacing:2px;}
+    .hero{width:80px;height:80px;border-width:3px;}
+    .hero .hp{width:28px;height:28px;font-size:13px;}
+    .hero .armor{width:24px;height:24px;font-size:11px;}
+    .heropower{width:54px;height:54px;font-size:10px;}
+    .weaponSlot{width:54px;height:54px;font-size:10px;}
+    .boardRow{min-height:108px;height:108px;}
+    .turnbanner{font-size:24px;padding:10px 24px;}
+    #gameover h1{font-size:44px;}
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <!-- AI side -->
+  <div class="heroRow" style="padding-top:8px">
+    <div class="lane"></div>
+    <div id="aiHeroWrap"></div>
+    <div class="lane" style="align-items:flex-start"><div id="aiHand" class="hint"></div></div>
+  </div>
+  <div id="aiBoard" class="boardRow"></div>
+  <hr style="width:90%;border:none;border-top:1px dashed #2a3450;margin:4px auto">
+  <div id="myBoard" class="boardRow"></div>
+  <div class="heroRow" style="padding-bottom:4px">
+    <div class="lane" style="align-items:flex-end"><div id="myWeapon"></div></div>
+    <div id="myHeroWrap"></div>
+    <div class="lane"><div id="myHeroPower"></div></div>
+  </div>
+  <div id="myHand" class="handRow" style="padding:8px 4px 10px;min-height:150px;flex-wrap:nowrap;overflow-x:auto;"></div>
+</div>
+
+<div id="controls">
+  <div id="weather" class="none"></div>
+  <div class="manabar" id="manaLabel"></div>
+  <button id="endturn">结束回合 (空格)</button>
+  <div id="log" style="width:100%;flex:1;min-height:0"></div>
+</div>
+
+<div id="devbtn" onclick="openDev()" title="开发者模式">⚙</div>
+<div id="devmodal">
+  <div class="box">
+    <h3>🛠️ 开发者模式</h3>
+    <input id="devcode" type="text" inputmode="numeric" autocomplete="off" placeholder="输入开发者密码" onkeydown="if(event.key==='Enter')submitDev()">
+    <div id="devmsg"></div>
+    <div class="devrow">
+      <button class="cancel" onclick="closeDev()">取消</button>
+      <button class="ok" onclick="submitDev()">确定</button>
+    </div>
+  </div>
+</div>
+
+<div class="turnbanner" id="banner"></div>
+
+<!-- start screen -->
+<div id="start">
+  <h1>焰霜战记</h1>
+  <p>Ember &amp; Frost — 选择你的职业，与 AI 对战</p>
+  <div class="classpick">
+    <div class="classcard fire" onclick="startGame('pyromancer')">
+      <h2>焰术师 🔥</h2><small>Aggro / Combo</small>
+      <ul><li>英雄技能 引燃：造成2点伤害(施法后3点)</li><li>低费随从 + 法术爆发斩杀</li><li>天候·烈焰：战吼/法术伤害+1</li></ul>
+    </div>
+    <div class="classcard frost" onclick="startGame('frostWarden')">
+      <h2>霜卫 ❄️</h2><small>Control</small>
+      <ul><li>英雄技能 寒铠：获得1点护甲</li><li>嘲讽 + 护甲 + 冻结拖后期</li><li>天候·凛冬：敌方随从攻击后被冻结</li></ul>
+    </div>
+  </div>
+  <p class="hint">点击手牌出牌 · 点击己方随从再点目标进行攻击 · 右下角结束回合</p>
+</div>
+
+<div id="gameover">
+  <div id="goConf" class="conf"></div>
+  <h1 id="goText"></h1>
+  <div id="goSub"></div>
+  <div id="goStats"></div>
+  <button class="again" onclick="location.reload()">再来一局</button>
+</div>
+
+<script>
+/* ============================ 卡牌数据 ============================ */
+const RAW = [
+{id:"P1",name:"顽火小鬼",faction:"pyromancer",cost:1,type:"minion",attack:2,health:1,rarity:"common",keywords:["battlecry"],text:"战吼:造成1点"},
+{id:"P2",name:"引火学徒",faction:"pyromancer",cost:2,type:"minion",attack:2,health:2,rarity:"common",keywords:["chain"],text:"连锁:施法过+2攻"},
+{id:"P3",name:"赤鳞游侠",faction:"pyromancer",cost:2,type:"minion",attack:2,health:2,rarity:"common",keywords:["charge"],text:"冲锋"},
+{id:"P4",name:"熔岩巨兵",faction:"pyromancer",cost:4,type:"minion",attack:3,health:5,rarity:"common",keywords:["taunt"],text:"嘲讽"},
+{id:"P5",name:"硫磺猎犬",faction:"pyromancer",cost:3,type:"minion",attack:3,health:3,rarity:"rare",keywords:["deathrattle"],text:"亡语:对随机敌人2点"},
+{id:"P6",name:"爆燃萨满",faction:"pyromancer",cost:5,type:"minion",attack:4,health:4,rarity:"rare",keywords:["battlecry"],text:"战吼:造成3点"},
+{id:"P7",name:"焦土巨像",faction:"pyromancer",cost:6,type:"minion",attack:4,health:6,rarity:"epic",keywords:["taunt","battlecry"],text:"嘲讽。战吼:敌随从2点"},
+{id:"P8",name:"烈焰领主·萨菲隆",faction:"pyromancer",cost:7,type:"minion",attack:7,health:6,rarity:"legendary",keywords:["battlecry"],text:"战吼:敌英雄5点"},
+{id:"P9",name:"火星迸射",faction:"pyromancer",cost:1,type:"spell",rarity:"common",keywords:[],text:"造成3点伤害"},
+{id:"P10",name:"灼烧",faction:"pyromancer",cost:2,type:"spell",rarity:"common",keywords:[],text:"造成3点伤害"},
+{id:"P11",name:"连环爆轰",faction:"pyromancer",cost:3,type:"spell",rarity:"rare",keywords:["chain"],text:"2点;连锁:4点"},
+{id:"P12",name:"陨火",faction:"pyromancer",cost:4,type:"spell",rarity:"rare",keywords:["aoe"],text:"敌随从3点"},
+{id:"P13",name:"引燃苍穹",faction:"pyromancer",cost:3,type:"spell",rarity:"rare",keywords:["weather"],text:"召唤烈焰天候"},
+{id:"P14",name:"龙息轰击",faction:"pyromancer",cost:5,type:"spell",rarity:"epic",keywords:[],text:"造成6点伤害"},
+{id:"P15",name:"赤炎短刃",faction:"pyromancer",cost:2,type:"weapon",attack:3,health:2,rarity:"common",keywords:[],text:""},
+{id:"P16",name:"焰心巫王·凯洛斯",faction:"pyromancer",cost:6,type:"minion",attack:5,health:5,rarity:"legendary",keywords:["battlecry","combo"],text:"战吼:下张法术施放两次"},
+{id:"F1",name:"冰壳卫士",faction:"frostWarden",cost:2,type:"minion",attack:1,health:4,rarity:"common",keywords:["taunt"],text:"嘲讽"},
+{id:"F2",name:"霜狼督军",faction:"frostWarden",cost:4,type:"minion",attack:3,health:5,rarity:"common",keywords:["taunt"],text:"嘲讽"},
+{id:"F3",name:"霜镜傀儡",faction:"frostWarden",cost:3,type:"minion",attack:2,health:3,rarity:"common",keywords:["divineShield"],text:"圣盾"},
+{id:"F4",name:"冰川巨魔",faction:"frostWarden",cost:7,type:"minion",attack:4,health:6,rarity:"epic",keywords:["deathrattle"],text:"亡语:召唤4/4冰川"},
+{id:"F5",name:"雪语祭司",faction:"frostWarden",cost:4,type:"minion",attack:3,health:4,rarity:"rare",keywords:["battlecry"],text:"战吼:获2点护甲"},
+{id:"F6",name:"极地元素",faction:"frostWarden",cost:5,type:"minion",attack:3,health:5,rarity:"rare",keywords:["battlecry"],text:"战吼:冻结一随从"},
+{id:"F7",name:"凝霜先知",faction:"frostWarden",cost:5,type:"minion",attack:3,health:6,rarity:"epic",keywords:["taunt","battlecry"],text:"嘲讽。战吼:冻结一敌随从"},
+{id:"F8",name:"永冻领主·克莱欧斯",faction:"frostWarden",cost:8,type:"minion",attack:7,health:8,rarity:"legendary",keywords:["battlecry"],text:"战吼:冻结所有敌方随从"},
+{id:"F9",name:"寒锥",faction:"frostWarden",cost:1,type:"spell",rarity:"common",keywords:[],text:"对随从2点并冻结"},
+{id:"F10",name:"裂霜",faction:"frostWarden",cost:1,type:"spell",rarity:"common",keywords:[],text:"1点;已冻结则3点"},
+{id:"F11",name:"冰盾结界",faction:"frostWarden",cost:2,type:"spell",rarity:"common",keywords:["armor"],text:"获得3点护甲"},
+{id:"F12",name:"霜爆",faction:"frostWarden",cost:4,type:"spell",rarity:"rare",keywords:["aoe"],text:"冻结所有敌随从"},
+{id:"F13",name:"永夜降临",faction:"frostWarden",cost:4,type:"spell",rarity:"rare",keywords:["weather"],text:"召唤凛冬天候"},
+{id:"F14",name:"绝对零度",faction:"frostWarden",cost:5,type:"spell",rarity:"epic",keywords:["aoe"],text:"敌随从3点"},
+{id:"F15",name:"霜噬战斧",faction:"frostWarden",cost:3,type:"weapon",attack:2,health:3,rarity:"rare",keywords:[],text:"攻击后冻结目标"},
+{id:"F16",name:"冰封女皇·薇兰娜",faction:"frostWarden",cost:6,type:"minion",attack:4,health:7,rarity:"legendary",keywords:["taunt"],text:"嘲讽。回合末冻结敌随从"},
+{id:"N1",name:"灰鬃野狼",faction:"neutral",cost:2,type:"minion",attack:2,health:1,rarity:"common",keywords:[],text:""},
+{id:"N2",name:"拾荒地精",faction:"neutral",cost:3,type:"minion",attack:2,health:2,rarity:"rare",keywords:["deathrattle"],text:"亡语:抽一张牌"},
+{id:"N3",name:"持盾步兵",faction:"neutral",cost:3,type:"minion",attack:1,health:4,rarity:"common",keywords:["taunt"],text:"嘲讽"},
+{id:"N4",name:"云游术士",faction:"neutral",cost:3,type:"minion",attack:2,health:2,rarity:"rare",keywords:["battlecry"],text:"战吼:抽一张牌"},
+{id:"N5",name:"爆破傀儡",faction:"neutral",cost:3,type:"minion",attack:2,health:2,rarity:"rare",keywords:["deathrattle"],text:"亡语:敌随从1点"},
+{id:"N6",name:"石拳食人魔",faction:"neutral",cost:4,type:"minion",attack:4,health:3,rarity:"common",keywords:[],text:""},
+{id:"N7",name:"潜影刺客",faction:"neutral",cost:3,type:"minion",attack:3,health:1,rarity:"rare",keywords:["charge"],text:"冲锋"},
+{id:"N8",name:"银光祭司",faction:"neutral",cost:4,type:"minion",attack:3,health:3,rarity:"common",keywords:["battlecry"],text:"战吼:恢复4生命"},
+{id:"N9",name:"林岩守卫",faction:"neutral",cost:5,type:"minion",attack:2,health:6,rarity:"rare",keywords:["taunt"],text:"嘲讽"},
+{id:"N10",name:"山岭石卫",faction:"neutral",cost:6,type:"minion",attack:4,health:5,rarity:"epic",keywords:["taunt","divineShield"],text:"嘲讽。圣盾"},
+{id:"N11",name:"灵脉先知·欧拉",faction:"neutral",cost:5,type:"minion",attack:3,health:5,rarity:"legendary",keywords:["battlecry"],text:"战吼:延长天候/抽2"},
+{id:"N12",name:"远古巨龙·卡赞",faction:"neutral",cost:8,type:"minion",attack:8,health:8,rarity:"legendary",keywords:["battlecry"],text:"战吼:4点随机伤害"},
+];
+const DB = {}; RAW.forEach(c=>DB[c.id]=c);
+const COIN = {id:"COIN",name:"幸运币",cost:0,type:"spell",rarity:"common",keywords:[],text:"本回合法力+1"};
+DB.COIN = COIN;
+// 开发者作弊牌（Command/Ctrl + S 获得）
+const CHEAT = {id:"CHEAT",name:"叶佳阳",cost:0,type:"spell",rarity:"legendary",keywords:[],text:"对敌方英雄造成999点伤害"};
+DB.CHEAT = CHEAT;
+
+const DECKS = {
+  pyromancer:["P1","P1","P3","P3","P9","P9","N1","N1","P2","P2","P10","P10","P11","P11","N7","P5","P6","P13","P14","P8"],
+  frostWarden:["F9","F9","F1","F1","F11","F11","N3","N3","F3","F3","F12","F12","F2","F5","F14","F7","N9","F4","F8","F6"]
+};
+const HERO_POWER = {
+  pyromancer:{name:"引燃",cost:2,icon:"🔥",target:"any"},
+  frostWarden:{name:"寒铠",cost:2,icon:"🛡️",target:"none"}
+};
+const CLASS_NAME = {pyromancer:"焰术师",frostWarden:"霜卫"};
+
+/* ============================ 游戏状态 ============================ */
+let G=null, uidc=1, interaction=null, busy=false;
+
+function startGame(playerClass){
+  document.getElementById('start').style.display='none';
+  document.getElementById('devbtn').style.display='flex';
+  const aiClass = playerClass==='pyromancer'?'frostWarden':'pyromancer';
+  const firstIsPlayer = Math.random()<0.5;
+  G={
+    current:null, weather:null, spellCast:false, doubleNextSpell:false, turnNo:0,
+    players:{
+      player:newPlayer(playerClass,'你'),
+      ai:newPlayer(aiClass,'AI')
+    }
+  };
+  // 起手
+  drawN('player', firstIsPlayer?4:5);
+  drawN('ai', firstIsPlayer?5:4);
+  if(!firstIsPlayer) G.players.player.hand.push({...COIN});
+  else G.players.ai.hand.push({...COIN});
+  G.current = firstIsPlayer?'player':'ai';
+  log(`🎲 ${firstIsPlayer?'你':'AI'} 先手`);
+  beginTurn(G.current,true);
+}
+function newPlayer(cls,name){
+  const deck = DECKS[cls].map(id=>id).sort(()=>Math.random()-0.5);
+  return {cls,name,hero:{hp:30,armor:0,frozen:false,frozenJustNow:false,_side:null,isHero:true},
+          mana:0,maxMana:0,deck,hand:[],board:[],weapon:null,heroPowerUsed:false,fatigue:0};
+}
+const opp = s=> s==='player'?'ai':'player';
+const P = s=> G.players[s];
+
+/* ============================ 抽牌 / 随从 ============================ */
+function drawN(side,n){ for(let i=0;i<n;i++) drawOne(side); }
+function drawOne(side){
+  const pl=P(side);
+  if(pl.deck.length===0){ pl.fatigue++; log(`💀 ${pl.name} 疲劳，受到${pl.fatigue}点伤害`); damageChar(side,pl.hero,pl.fatigue,false,null); return; }
+  const id=pl.deck.shift();
+  if(pl.hand.length<10) pl.hand.push({...DB[id]}); else log(`🔥 ${pl.name} 手牌已满，烧掉一张`);
+}
+function mkMinion(side,card){
+  const kw=new Set(card.keywords||[]);
+  return {uid:uidc++,cardId:card.id,name:card.name,text:card.text,rarity:card.rarity,
+    attack:card.attack,health:card.health,maxHealth:card.health,kw,
+    taunt:kw.has('taunt'),shield:kw.has('divineShield'),
+    frozen:false,frozenJustNow:false,summoned:true,
+    canAttack:kw.has('charge'),attacksDone:0,_side:side,isHero:false};
+}
+function summon(side,card,battlecryTarget){
+  const pl=P(side);
+  if(pl.board.length>=7){ log(`棋盘已满，${card.name} 无法进场`); return null; }
+  const m=mkMinion(side,card); pl.board.push(m);
+  log(`▶️ ${pl.name} 召唤 ${card.name} (${m.attack}/${m.health})`);
+  // 战吼/连锁/combo
+  if(EFFECTS[card.id] && (m.kw.has('battlecry')||m.kw.has('chain')||m.kw.has('combo'))){
+    EFFECTS[card.id](side,battlecryTarget,G.spellCast);
+  }
+  return m;
+}
+function summonToken(side,name,atk,hp){
+  const pl=P(side); if(pl.board.length>=7) return;
+  pl.board.push({uid:uidc++,cardId:'TOKEN',name,text:'',rarity:'common',attack:atk,health:hp,maxHealth:hp,
+    kw:new Set(),taunt:false,shield:false,frozen:false,frozenJustNow:false,summoned:true,canAttack:false,attacksDone:0,_side:side,isHero:false});
+  log(`▶️ ${pl.name} 召唤 ${name} (${atk}/${hp})`);
+}
+
+/* ============================ 伤害 / 冻结 / 治疗 ============================ */
+function emberBonus(side,isSB){ return (isSB && G.weather && G.weather.type==='ember' && G.weather.owner===side)?1:0; }
+function damageChar(side,target,amount,isSB,sourceSide){
+  // side = 受击方阵营; sourceSide = 施加者阵营(用于天候加成)
+  let dmg=amount + (sourceSide?emberBonus(sourceSide,isSB):0);
+  if(dmg<=0) return;
+  if(target.isHero){
+    if(target.armor>0){ const a=Math.min(target.armor,dmg); target.armor-=a; dmg-=a; }
+    target.hp-=dmg;
+  } else {
+    if(target.shield){ target.shield=false; log(`🛡️ ${target.name} 圣盾抵挡`); return; }
+    target.health-=dmg;
+  }
+}
+function freezeChar(c){ c.frozen=true; c.frozenJustNow=(c._side===G.current); if(!c.isHero)log(`❄️ ${c.name} 被冻结`); }
+function healChar(c,n){ if(c.isHero){ c.hp=Math.min(30,c.hp+n);} else { c.health=Math.min(c.maxHealth,c.health+n);} }
+
+function allChars(side){ return [P(side).hero, ...P(side).board]; }
+function enemyChars(mySide){ return allChars(opp(mySide)); }
+function aliveEnemyMinions(mySide){ return P(opp(mySide)).board; }
+
+/* ============================ 效果(战吼/法术) ============================ */
+const EFFECTS = {
+  // —— 焰术师 ——
+  P1:(s,t)=>{ if(t) damageChar(t._side,t,1,true,s); },
+  P2:(s,t,prior)=>{ if(prior){ const m=P(s).board[P(s).board.length-1]; if(m){m.attack+=2; log(`⚡ 连锁:${m.name} +2攻`);} } },
+  P6:(s,t)=>{ if(t) damageChar(t._side,t,3,true,s); },
+  P7:(s)=>{ aliveEnemyMinions(s).slice().forEach(m=>damageChar(opp(s),m,2,true,s)); },
+  P8:(s)=>{ damageChar(opp(s),P(opp(s)).hero,5,true,s); },
+  P16:(s)=>{ G.doubleNextSpell=true; log(`✨ 凯洛斯:本回合下一张法术施放两次`); },
+  P9:(s,t)=>{ if(t) damageChar(t._side,t,3,true,s); },
+  P10:(s,t)=>{ if(t) damageChar(t._side,t,3,true,s); },
+  P11:(s,t,prior)=>{ if(t) damageChar(t._side,t,prior?4:2,true,s); },
+  P12:(s)=>{ aliveEnemyMinions(s).slice().forEach(m=>damageChar(opp(s),m,3,true,s)); },
+  P13:(s)=>{ setWeather('ember',s); },
+  P14:(s,t)=>{ if(t) damageChar(t._side,t,6,true,s); },
+  // —— 霜卫 ——
+  F4:(s)=>{}, // 亡语在DEATHRATTLES
+  F5:(s)=>{ P(s).hero.armor+=2; log(`🛡️ ${P(s).name} 获得2护甲`); },
+  F6:(s,t)=>{ if(t&&!t.isHero) freezeChar(t); },
+  F7:(s)=>{ const e=aliveEnemyMinions(s).filter(m=>m.health>0); if(e.length) freezeChar(e.sort((a,b)=>b.attack-a.attack)[0]); },
+  F8:(s)=>{ aliveEnemyMinions(s).forEach(freezeChar); },
+  F9:(s,t)=>{ if(t&&!t.isHero){ damageChar(t._side,t,2,true,s); freezeChar(t);} },
+  F10:(s,t)=>{ if(t&&!t.isHero) damageChar(t._side,t,t.frozen?3:1,true,s); },
+  F11:(s)=>{ P(s).hero.armor+=3; log(`🛡️ ${P(s).name} 获得3护甲`); },
+  F12:(s)=>{ aliveEnemyMinions(s).forEach(freezeChar); },
+  F13:(s)=>{ setWeather('winter',s); },
+  F14:(s)=>{ aliveEnemyMinions(s).slice().forEach(m=>damageChar(opp(s),m,3,true,s)); },
+  // —— 中立 ——
+  N4:(s)=>{ drawOne(s); },
+  N8:(s)=>{ healChar(P(s).hero,4); log(`💚 ${P(s).name} 恢复4生命`); },
+  N11:(s)=>{ if(G.weather){ G.weather.life++; log(`🌪️ 天候延长1回合`);} else { drawN(s,2); log(`📜 无天候，抽2张`);} },
+  N12:(s)=>{ for(let i=0;i<4;i++){ const en=enemyChars(s).filter(c=>c.isHero||c.health>0); if(!en.length)break; const tg=en[Math.floor(Math.random()*en.length)]; damageChar(tg._side,tg,1,true,s);} },
+  // 幸运币
+  COIN:(s)=>{ P(s).mana+=1; },
+  // 作弊牌·叶佳阳
+  CHEAT:(s)=>{ const foe=opp(s); damageChar(foe,P(foe).hero,999,false,s); log(`💥 叶佳阳 对 ${P(foe).name} 造成 999 点伤害！`); }
+};
+const DEATHRATTLES = {
+  P5:(s)=>{ const en=enemyChars(s).filter(c=>c.isHero||c.health>0); if(en.length){ const t=en[Math.floor(Math.random()*en.length)]; damageChar(t._side,t,2,false,s);} },
+  F4:(s)=>{ summonToken(s,'冰川',4,4); },
+  N2:(s)=>{ drawOne(s); },
+  N5:(s)=>{ aliveEnemyMinions(s).slice().forEach(m=>damageChar(opp(s),m,1,false,s)); }
+};
+const ENDOFTURN = {
+  F16:(s,m)=>{ const en=aliveEnemyMinions(s).filter(x=>x.health>0); if(en.length) freezeChar(en[Math.floor(Math.random()*en.length)]); }
+};
+
+function setWeather(type,owner){
+  G.weather={type,owner,life:2,seen:0};
+  log(`${type==='ember'?'🔥 烈焰天候':'❄️ 凛冬天候'} 降临 (${P(owner).name})`);
+}
+
+/* ============================ 死亡结算 ============================ */
+function checkDeaths(){
+  let changed=true;
+  while(changed){
+    changed=false;
+    for(const side of ['player','ai']){
+      const pl=P(side);
+      for(let i=pl.board.length-1;i>=0;i--){
+        const m=pl.board[i];
+        if(m.health<=0){
+          pl.board.splice(i,1); changed=true;
+          log(`☠️ ${m.name} 死亡`);
+          if(DEATHRATTLES[m.cardId]) DEATHRATTLES[m.cardId](side);
+        }
+      }
+    }
+  }
+  // 胜负
+  if(P('player').hero.hp<=0||P('ai').hero.hp<=0) endGame();
+}
+
+/* ============================ 出牌 ============================ */
+function tryPlayCard(side,handIdx,target){
+  const pl=P(side); const card=pl.hand[handIdx];
+  if(!card||card.cost>pl.mana) return false;
+  if(card.type==='minion' && pl.board.length>=7) return false;
+  pl.mana-=card.cost; if(card.id==='COIN') pl.mana+=0; // coin handled in effect
+  pl.hand.splice(handIdx,1);
+  if(card.type==='minion'){
+    summon(side,card,target);
+  } else if(card.type==='weapon'){
+    pl.weapon={name:card.name,cardId:card.id,attack:card.attack,durability:card.health,attacksDone:0};
+    log(`🗡️ ${pl.name} 装备 ${card.name} (${card.attack}/${card.health})`);
+  } else { // spell
+    castSpell(side,card,target);
+  }
+  checkDeaths();
+  return true;
+}
+function castSpell(side,card,target){
+  log(`✦ ${P(side).name} 施放 ${card.name}`);
+  const prior=G.spellCast;
+  const fn=EFFECTS[card.id];
+  const times=G.doubleNextSpell?2:1;
+  if(G.doubleNextSpell&&card.id!=='COIN'){ G.doubleNextSpell=false; log(`✨ 施放两次!`); }
+  for(let i=0;i<times;i++){ if(fn) fn(side,target,prior); }
+  if(card.id!=='COIN') G.spellCast=true; else G.spellCast=true;
+}
+
+/* ============================ 英雄技能 ============================ */
+function useHeroPower(side,target){
+  const pl=P(side); const hp=HERO_POWER[pl.cls];
+  if(pl.heroPowerUsed||pl.mana<hp.cost) return false;
+  pl.mana-=hp.cost; pl.heroPowerUsed=true;
+  if(pl.cls==='pyromancer'){ if(target){ const dmg=G.spellCast?3:2; damageChar(target._side,target,dmg,false,side); log(`🔥 ${pl.name} 引燃 → ${target.isHero?'英雄':target.name} ${dmg}点`);} }
+  else { pl.hero.armor+=1; log(`🛡️ ${pl.name} 寒铠 +1护甲`); }
+  checkDeaths(); return true;
+}
+
+/* ============================ 攻击 ============================ */
+function canMinionAttack(m){ return m.canAttack && !m.frozen && m.attacksDone<1 && m.attack>0; }
+function enemyHasTaunt(side){ return P(opp(side)).board.some(m=>m.taunt); }
+function validAttackTarget(side,target){
+  if(target._side===side) return false;
+  if(enemyHasTaunt(side)) return !target.isHero && target.taunt;
+  return true;
+}
+function doAttack(side,attacker,target){
+  // attacker: minion or {isWeapon:true}
+  if(attacker.isHero){ // 武器攻击
+    const w=P(side).weapon; if(!w||P(side).hero.frozen||w.attacksDone>=1) return;
+    damageChar(target._side,target,w.attack,false,side);
+    if(!target.isHero) damageChar(side,P(side).hero,target.attack,false,target._side);
+    w.attacksDone++; w.durability--; P(side).hero.attacksDone=1;
+    if(w.cardId==='F15'){ freezeChar(target); }
+    if(w.durability<=0){ log(`🗡️ ${w.name} 损毁`); P(side).weapon=null; }
+    log(`⚔️ ${P(side).name} 英雄攻击 ${target.isHero?'英雄':target.name}`);
+  } else {
+    damageChar(target._side,target,attacker.attack,false,side);
+    if(!target.isHero) damageChar(side,attacker,target.attack,false,target._side);
+    attacker.attacksDone++;
+    log(`⚔️ ${attacker.name} 攻击 ${target.isHero?'英雄':target.name}`);
+  }
+  checkDeaths();
+}
+
+/* ============================ 回合流程 ============================ */
+function beginTurn(side,skipDraw){
+  G.current=side; const pl=P(side);
+  busy=(side==='ai');           // 玩家回合解除锁定，AI 回合上锁
+  G.spellCast=false; G.doubleNextSpell=false;
+  pl.maxMana=Math.min(10,pl.maxMana+1); pl.mana=pl.maxMana; pl.heroPowerUsed=false;
+  // 解冻判定在 endTurn 处理；这里刷新攻击次数
+  pl.hero.attacksDone=0; if(pl.weapon)pl.weapon.attacksDone=0;
+  pl.board.forEach(m=>{ m.summoned=false; m.attacksDone=0; m.canAttack=!m.frozen; });
+  if(pl.hero.frozen){} // 英雄冻结影响武器攻击
+  if(!skipDraw||true) drawOne(side);
+  log(`—— ${pl.name} 的回合 (${pl.maxMana}水晶) ——`);
+  showBanner(side==='player'?'你的回合':'AI 回合');
+  render();
+  if(side==='ai'){ busy=true; setTimeout(aiTurn,700); }
+}
+function endTurn(){
+  if(busy||G.current!=='player') return;
+  finishTurn('player');
+}
+function finishTurn(side){
+  // 回合末效果
+  P(side).board.forEach(m=>{ if(ENDOFTURN[m.cardId]) ENDOFTURN[m.cardId](side,m); });
+  checkDeaths();
+  // 解冻：本方角色
+  allChars(side).forEach(c=>{ if(c.frozen){ if(c.frozenJustNow) c.frozenJustNow=false; else c.frozen=false; } });
+  // 天候过期(归属方回合末计数)
+  if(G.weather && G.weather.owner===side){ G.weather.seen++; if(G.weather.seen>=G.weather.life){ log(`🌤️ 天候消散`); G.weather=null; } }
+  interaction=null;
+  beginTurn(opp(side));
+}
+
+/* ============================ AI ============================ */
+function aiTurn(){
+  const side='ai';
+  let guard=0;
+  function step(){
+    if(G.current!=='ai'){ return; } guard++; if(guard>40){ finishTurn('ai'); return; }
+    const pl=P(side);
+    // 1) 出牌：选可负担、最贵的一张
+    const playable=pl.hand.map((c,i)=>({c,i})).filter(o=>o.c.cost<=pl.mana &&
+       !(o.c.type==='minion'&&pl.board.length>=7));
+    // 优先用硬币展开大牌：若有硬币且手上有刚好差1费的牌
+    playable.sort((a,b)=>b.c.cost-a.c.cost);
+    if(playable.length){
+      const {c,i}=playable[0];
+      const tgt=aiChooseTarget(side,c);
+      // 若需要目标却无合法目标，则跳过该牌
+      const need=needsTarget(c);
+      if(need && !tgt){ // 尝试下一张
+        const alt=playable.find(o=>{const t=aiChooseTarget(side,o.c);return !needsTarget(o.c)||t;});
+        if(alt){ tryPlayCard(side,pl.hand.indexOf(alt.c),aiChooseTarget(side,alt.c)); render(); setTimeout(step,650); return; }
+      } else {
+        tryPlayCard(side,i,tgt); render(); setTimeout(step,650); return;
+      }
+    }
+    // 2) 英雄技能
+    const hpw=HERO_POWER[pl.cls];
+    if(!pl.heroPowerUsed && pl.mana>=hpw.cost){
+      if(pl.cls==='pyromancer'){ const t=aiPyroHeroTarget(side); if(t){ useHeroPower(side,t); render(); setTimeout(step,500); return; } }
+      else if(pl.hero.hp<26){ useHeroPower(side); render(); setTimeout(step,500); return; }
+    }
+    // 3) 攻击
+    if(aiAttackStep(side)){ render(); setTimeout(step,650); return; }
+    // 结束
+    setTimeout(()=>finishTurn('ai'),400);
+  }
+  step();
+}
+function needsTarget(card){
+  if(card.type==='minion') return ['P1','P6','F6'].includes(card.id);
+  if(card.type==='spell') return ['P9','P10','P11','P14','F9','F10'].includes(card.id);
+  return false;
+}
+function aiChooseTarget(side,card){
+  const id=card.id;
+  const enemyMins=aliveEnemyMinions(side);
+  const enemyHero=P(opp(side)).hero;
+  const pick=(filter)=>{
+    if(['P9','P10','P11','P14','P1','P6'].includes(id)){ // 可打脸或随从
+      // 能击杀的最高攻随从，否则打脸
+      const dmg={P1:1,P6:3,P9:2,P10:3,P11:G.spellCast?4:2,P14:6}[id];
+      const kill=enemyMins.filter(m=>m.health<=dmg).sort((a,b)=>b.attack-a.attack)[0];
+      if(kill && kill.attack>=3) return kill;
+      if(enemyHero.hp<=dmg) return enemyHero;
+      const big=enemyMins.slice().sort((a,b)=>b.attack-a.attack)[0];
+      if(big&&big.attack>=4) return big;
+      return enemyHero;
+    }
+    if(['F9','F10'].includes(id)){ return enemyMins.slice().sort((a,b)=>b.attack-a.attack)[0]||null; }
+    if(id==='F6'){ return enemyMins.slice().sort((a,b)=>b.attack-a.attack)[0]||null; }
+    return null;
+  };
+  return pick();
+}
+function aiPyroHeroTarget(side){
+  const enemyMins=aliveEnemyMinions(side);
+  const dmg=G.spellCast?2:1;
+  const kill=enemyMins.filter(m=>m.health<=dmg).sort((a,b)=>b.attack-a.attack)[0];
+  if(kill) return kill;
+  return P(opp(side)).hero;
+}
+function aiAttackStep(side){
+  const pl=P(side);
+  const taunts=P(opp(side)).board.filter(m=>m.taunt);
+  for(const m of pl.board){
+    if(!canMinionAttack(m)) continue;
+    let target;
+    if(taunts.length){ target=taunts.slice().sort((a,b)=>a.health-b.health)[0]; }
+    else {
+      // 寻找有利贸易：能击杀且自己不死
+      const good=P(opp(side)).board.filter(e=>e.health<=m.attack && e.attack<m.health).sort((a,b)=>b.attack-a.attack)[0];
+      target = good || P(opp(side)).hero;
+    }
+    if(target){ doAttack(side,m,target); return true; }
+  }
+  // 武器攻击
+  if(pl.weapon && !pl.hero.frozen && pl.hero.attacksDone<1 && pl.weapon.attack>0){
+    const tt=P(opp(side)).board.filter(m=>m.taunt);
+    const target=tt.length?tt[0]:P(opp(side)).hero;
+    doAttack(side,pl.hero,target); return true;
+  }
+  return false;
+}
+
+/* ============================ 交互(玩家) ============================ */
+function onHandClick(idx){
+  if(busy||G.current!=='player') return;
+  const card=P('player').hand[idx];
+  if(!card||card.cost>P('player').mana) return;
+  if(card.type==='minion'&&P('player').board.length>=7) return;
+  if(needsTarget(card)){ interaction={type:'play',idx,card,filter:targetFilter(card)}; render(); }
+  else { tryPlayCard('player',idx,null); afterPlayerAction(); }
+}
+function targetFilter(card){
+  const id=card.id;
+  if(['F9','F10'].includes(id)) return 'minion';
+  if(id==='F6') return 'enemyMinion';
+  return 'any';
+}
+function onCharClick(side,obj){
+  if(busy||G.current!=='player') return;
+  // 出牌选目标
+  if(interaction&&interaction.type==='play'){
+    if(isValidPlayTarget(interaction.filter,side,obj)){
+      tryPlayCard('player',interaction.idx,obj); interaction=null; afterPlayerAction();
+    } else { interaction=null; render(); }
+    return;
+  }
+  // 英雄技能选目标：引燃可指向任意角色(含敌方英雄)，点哪个就打哪个
+  if(interaction&&interaction.type==='heropower'){
+    useHeroPower('player',obj); interaction=null; afterPlayerAction(); return;
+  }
+  // 攻击流程
+  if(interaction&&interaction.type==='attack'){
+    if(side==='ai' && validAttackTarget('player',obj)){ doAttack('player',interaction.attacker,obj); interaction=null; afterPlayerAction(); return; }
+    interaction=null; render(); return;
+  }
+  // 选择攻击者
+  if(side==='player'){
+    if(obj.isHero){ if(P('player').weapon&&!P('player').hero.frozen&&P('player').hero.attacksDone<1){ interaction={type:'attack',attacker:P('player').hero}; render(); } }
+    else if(canMinionAttack(obj)){ interaction={type:'attack',attacker:obj}; render(); }
+  }
+}
+function isValidPlayTarget(filter,side,obj){
+  if(filter==='any') return true;
+  if(filter==='minion') return !obj.isHero;
+  if(filter==='enemyMinion') return !obj.isHero && side==='ai';
+  return false;
+}
+function isValidHpTarget(side,obj){ return true; } // 引燃可打任意
+function onHeroPowerClick(){
+  if(busy||G.current!=='player') return;
+  const pl=P('player'), hpw=HERO_POWER[pl.cls];
+  if(pl.heroPowerUsed||pl.mana<hpw.cost) return;
+  if(pl.cls==='frostWarden'){ useHeroPower('player'); afterPlayerAction(); }
+  else { interaction={type:'heropower'}; log('🎯 引燃：点击任意角色作为目标'); showBanner('选择引燃目标'); render(); }
+}
+function afterPlayerAction(){ checkDeaths(); render(); }
+
+/* ============================ 渲染 ============================ */
+function render(){
+  if(!G) return;
+  renderHero('ai','aiHeroWrap'); renderHero('player','myHeroWrap');
+  renderBoard('ai','aiBoard'); renderBoard('player','myBoard');
+  renderHand(); renderHeroPower(); renderWeapon();
+  // ai hand count
+  document.getElementById('aiHand').textContent='AI 手牌: '+P('ai').hand.length+' · 牌库: '+P('ai').deck.length;
+  document.getElementById('manaLabel').textContent=`💎 ${P('player').mana}/${P('player').maxMana}  ·  牌库 ${P('player').deck.length}`;
+  // weather
+  const wEl=document.getElementById('weather');
+  if(G.weather){ wEl.className=G.weather.type; wEl.textContent=(G.weather.type==='ember'?'🔥 烈焰天候':'❄️ 凛冬天候')+` (${P(G.weather.owner).name})`; }
+  else { wEl.className='none'; }
+  // endturn button
+  const et=document.getElementById('endturn');
+  if(G.current==='player'&&!busy){ et.className=''; et.textContent='结束回合 (空格)'; } else { et.className='wait'; et.textContent='AI 行动中…'; }
+}
+function renderHero(side,wrapId){
+  const pl=P(side), h=pl.hero, fireCls=pl.cls==='pyromancer'?'fire':'frost';
+  const tgt = canTargetHero(side)?'target':'';
+  const fz=h.frozen?'frozen':'';
+  document.getElementById(wrapId).innerHTML=
+    `<div class="hero ${fireCls} ${tgt} ${fz}" onclick="onCharClick('${side}',P('${side}').hero)">
+       <div class="name">${pl.name}</div><div class="cls">${CLASS_NAME[pl.cls]}</div>
+       ${h.armor>0?`<div class="armor">${h.armor}</div>`:''}
+       <div class="hp">${h.hp}</div>
+     </div>`;
+}
+function canTargetHero(side){
+  if(busy||G.current!=='player') return false;
+  if(interaction&&interaction.type==='play') return interaction.filter==='any' && true;
+  if(interaction&&interaction.type==='heropower') return P('player').cls==='pyromancer';
+  if(interaction&&interaction.type==='attack') return side==='ai'&&validAttackTarget('player',P(side).hero);
+  return false;
+}
+function renderBoard(side,elId){
+  const el=document.getElementById(elId); el.innerHTML='';
+  P(side).board.forEach((m,idx)=>{
+    let cls='minion';
+    if(m.taunt)cls+=' taunt'; if(m.shield)cls+=' shield'; if(m.frozen)cls+=' frozen';
+    if(side==='player'&&canMinionAttack(m)&&G.current==='player'&&!busy)cls+=' canattack';
+    if(interaction&&interaction.type==='attack'&&interaction.attacker===m)cls+=' attacker';
+    // 高亮可选目标
+    if(isHighlightTarget(side,m))cls+=' target';
+    const badges=[];
+    if(m.taunt)badges.push('嘲讽'); if(m.shield)badges.push('圣盾'); if(m.frozen)badges.push('❄');
+    if(m.kw.has('charge'))badges.push('冲锋'); if(m.kw.has('deathrattle'))badges.push('亡语');
+    el.innerHTML+=
+      `<div class="${cls}" onclick="onMinionClick('${side}',${idx})">
+        <div class="badges">${badges.map(b=>`<span class="badge">${b}</span>`).join('')}</div>
+        <div class="nm">${m.name}</div><div class="tx">${m.text||''}</div>
+        <div class="atk">${m.attack}</div><div class="hp">${m.health}</div>
+       </div>`;
+  });
+}
+function onMinionClick(side,idx){ onCharClick(side,P(side).board[idx]); }
+function isHighlightTarget(side,m){
+  if(busy||G.current!=='player') return false;
+  if(interaction&&interaction.type==='play') return isValidPlayTarget(interaction.filter,side,m);
+  if(interaction&&interaction.type==='heropower') return true;
+  if(interaction&&interaction.type==='attack') return side==='ai'&&validAttackTarget('player',m);
+  return false;
+}
+function renderHand(){
+  const el=document.getElementById('myHand'); el.innerHTML='';
+  P('player').hand.forEach((c,i)=>{
+    const playable=c.cost<=P('player').mana&&G.current==='player'&&!busy&&!(c.type==='minion'&&P('player').board.length>=7);
+    let cls='card '+c.type+(c.rarity==='legendary'?' legendary':'')+(playable?'':' unplayable');
+    const stats=(c.type==='minion'||c.type==='weapon')?`<div class="stats"><span class="atk">${c.attack}</span><span class="hp">${c.health}</span></div>`:'';
+    el.innerHTML+=
+      `<div class="${cls}" onclick="onHandClick(${i})">
+        <div class="cost">${c.cost}</div>
+        <div class="nm">${c.name}</div>
+        <div class="tx">${c.text||(c.type==='spell'?'法术':'')}</div>
+        ${stats}
+        ${!stats?`<div class="rar">${c.type==='spell'?'法术':'武器'}</div>`:''}
+       </div>`;
+  });
+}
+function renderHeroPower(){
+  const pl=P('player'), hpw=HERO_POWER[pl.cls];
+  const dis=(pl.heroPowerUsed||pl.mana<hpw.cost||G.current!=='player'||busy)?'disabled':'';
+  const sel=(interaction&&interaction.type==='heropower')?'style="outline:3px solid #5fd07a"':'';
+  document.getElementById('myHeroPower').innerHTML=
+    `<div class="heropower ${dis}" ${sel} onclick="onHeroPowerClick()">
+       <b>${hpw.icon}</b>${hpw.name}<br>${hpw.cost}💎</div>`;
+}
+function renderWeapon(){
+  const w=P('player').weapon;
+  document.getElementById('myWeapon').innerHTML = w?
+    `<div class="weaponSlot">🗡️<br>${w.name}<br>${w.attack}/${w.durability}</div>`:
+    `<div class="weaponSlot empty">无武器</div>`;
+}
+function showBanner(txt){
+  const b=document.getElementById('banner'); b.textContent=txt; b.style.opacity='1';
+  setTimeout(()=>b.style.opacity='0',900);
+}
+function log(msg){
+  const el=document.getElementById('log');
+  const d=document.createElement('div'); d.textContent=msg; el.appendChild(d); el.scrollTop=el.scrollHeight;
+}
+function endGame(){
+  const pHp=P('player').hero.hp, aHp=P('ai').hero.hp;
+  const win = aHp<=0 && pHp>0, draw = pHp<=0 && aHp<=0;
+  const go=document.getElementById('gameover');
+  const t=document.getElementById('goText'), sub=document.getElementById('goSub');
+  const conf=document.getElementById('goConf'), stats=document.getElementById('goStats');
+  go.className = win?'win':(draw?'':'lose');
+  if(win){
+    t.textContent='🏆 胜利！'; t.style.color='#5fd07a';
+    conf.textContent='🎉 ✨ 🔥 ✨ 🎉';
+    sub.innerHTML='你击溃了 <b>'+CLASS_NAME[P('ai').cls]+'</b> 的英雄，<br>焰霜之争由你定胜负！';
+  } else if(draw){
+    t.textContent='⚖️ 同归于尽'; t.style.color='#ffd24a';
+    conf.textContent='💥'; sub.textContent='双方英雄同时倒下。';
+  } else {
+    t.textContent='💀 战败…'; t.style.color='#ff6b6b';
+    conf.textContent='🪦'; sub.textContent='你的英雄被击倒了，再来一局？';
+  }
+  stats.textContent='剩余生命　你 '+Math.max(0,pHp)+' ／ AI '+Math.max(0,aHp);
+  go.style.display='flex';
+  busy=true;
+}
+document.getElementById('endturn').onclick=endTurn;
+// 开发者作弊：发一张【叶佳阳】到手牌
+function cheatGiveCard(){
+  if(!G) return;
+  P('player').hand.push({...DB.CHEAT});
+  log('🛠️ 作弊模式：获得【叶佳阳】(0费 · 对敌方英雄999)');
+  showBanner('🛠️ 叶佳阳已到手');
+  render();
+}
+// 开发者模式弹窗
+function openDev(){ document.getElementById('devmsg').textContent=''; document.getElementById('devcode').value='';
+  document.getElementById('devmodal').style.display='flex'; setTimeout(()=>document.getElementById('devcode').focus(),50); }
+function closeDev(){ document.getElementById('devmodal').style.display='none'; }
+function submitDev(){
+  const v=document.getElementById('devcode').value.trim();
+  if(v==='114514'){ closeDev(); cheatGiveCard(); }
+  else { document.getElementById('devmsg').textContent='密码错误'; }
+}
+function devOpen(){ const dm=document.getElementById('devmodal'); return dm && dm.style.display==='flex'; }
+// 键盘：Cmd/Ctrl+S 作弊发牌；空格/回车结束回合；Esc 取消选靶
+window.addEventListener('keydown',e=>{
+  if((e.metaKey||e.ctrlKey)&&e.code==='KeyS'){ e.preventDefault(); cheatGiveCard(); return; }
+  if(devOpen()){ if(e.code==='Enter') submitDev(); else if(e.code==='Escape') closeDev(); return; } // 弹窗打开时不触发游戏快捷键
+  if(e.code==='Space'||e.code==='Enter'){ e.preventDefault(); endTurn(); }
+  else if(e.code==='Escape'){ interaction=null; if(G) render(); }
+});
+</script>
+</body>
+</html>

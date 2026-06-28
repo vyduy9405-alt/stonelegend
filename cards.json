@@ -1,0 +1,70 @@
+{
+  "game": "焰霜战记 (Ember & Frost)",
+  "version": "1.0",
+  "theme": "奇幻",
+  "tier": "竞技",
+  "rules": {
+    "startingHealth": 30,
+    "startingHand": { "first": 4, "second": 5 },
+    "coinForSecond": true,
+    "drawPerTurn": 1,
+    "manaCap": 10,
+    "statBaseline": "cost = attack + health - 1",
+    "weather": {
+      "ember": "友方战吼与法术造成的伤害+1，持续到召唤者下个回合结束",
+      "winter": "敌方随从每回合首次攻击后被冻结，持续到召唤者下个回合结束"
+    }
+  },
+  "heroPowers": {
+    "pyromancer": { "name": "引燃", "cost": 2, "text": "造成2点伤害；若本回合已施放过法术，改为3点" },
+    "frostWarden": { "name": "寒铠", "cost": 2, "text": "获得1点护甲" }
+  },
+  "cards": [
+    { "id": "P1", "name": "顽火小鬼", "faction": "pyromancer", "cost": 1, "type": "minion", "attack": 2, "health": 1, "rarity": "common", "keywords": ["battlecry"], "text": "战吼:造成1点伤害" },
+    { "id": "P2", "name": "引火学徒", "faction": "pyromancer", "cost": 2, "type": "minion", "attack": 2, "health": 2, "rarity": "common", "keywords": ["chain"], "text": "连锁:本回合施法过则+2攻" },
+    { "id": "P3", "name": "赤鳞游侠", "faction": "pyromancer", "cost": 2, "type": "minion", "attack": 2, "health": 2, "rarity": "common", "keywords": ["charge"], "text": "冲锋" },
+    { "id": "P4", "name": "熔岩巨兵", "faction": "pyromancer", "cost": 4, "type": "minion", "attack": 3, "health": 5, "rarity": "common", "keywords": ["taunt"], "text": "嘲讽" },
+    { "id": "P5", "name": "硫磺猎犬", "faction": "pyromancer", "cost": 3, "type": "minion", "attack": 3, "health": 3, "rarity": "rare", "keywords": ["deathrattle"], "text": "亡语:对随机敌人造成2点" },
+    { "id": "P6", "name": "爆燃萨满", "faction": "pyromancer", "cost": 5, "type": "minion", "attack": 4, "health": 4, "rarity": "rare", "keywords": ["battlecry"], "text": "战吼:造成3点伤害" },
+    { "id": "P7", "name": "焦土巨像", "faction": "pyromancer", "cost": 6, "type": "minion", "attack": 4, "health": 6, "rarity": "epic", "keywords": ["taunt", "battlecry"], "text": "嘲讽。战吼:对所有敌方随从造成2点" },
+    { "id": "P8", "name": "烈焰领主·萨菲隆", "faction": "pyromancer", "cost": 7, "type": "minion", "attack": 7, "health": 6, "rarity": "legendary", "keywords": ["battlecry"], "text": "战吼:对敌方英雄造成5点伤害" },
+    { "id": "P9", "name": "火星迸射", "faction": "pyromancer", "cost": 1, "type": "spell", "attack": null, "health": null, "rarity": "common", "keywords": [], "text": "造成3点伤害" },
+    { "id": "P10", "name": "灼烧", "faction": "pyromancer", "cost": 2, "type": "spell", "attack": null, "health": null, "rarity": "common", "keywords": [], "text": "造成3点伤害" },
+    { "id": "P11", "name": "连环爆轰", "faction": "pyromancer", "cost": 3, "type": "spell", "attack": null, "health": null, "rarity": "rare", "keywords": ["chain"], "text": "造成2点;连锁:改为4点" },
+    { "id": "P12", "name": "陨火", "faction": "pyromancer", "cost": 4, "type": "spell", "attack": null, "health": null, "rarity": "rare", "keywords": ["aoe"], "text": "对所有敌方随从造成3点" },
+    { "id": "P13", "name": "引燃苍穹", "faction": "pyromancer", "cost": 3, "type": "spell", "attack": null, "health": null, "rarity": "rare", "keywords": ["weather"], "text": "召唤烈焰天候" },
+    { "id": "P14", "name": "龙息轰击", "faction": "pyromancer", "cost": 5, "type": "spell", "attack": null, "health": null, "rarity": "epic", "keywords": [], "text": "造成6点伤害" },
+    { "id": "P15", "name": "赤炎短刃", "faction": "pyromancer", "cost": 2, "type": "weapon", "attack": 3, "health": 2, "rarity": "common", "keywords": [], "text": "" },
+    { "id": "P16", "name": "焰心巫王·凯洛斯", "faction": "pyromancer", "cost": 6, "type": "minion", "attack": 5, "health": 5, "rarity": "legendary", "keywords": ["battlecry", "combo"], "text": "战吼:本回合下一张法术施放两次" },
+
+    { "id": "F1", "name": "冰壳卫士", "faction": "frostWarden", "cost": 2, "type": "minion", "attack": 1, "health": 4, "rarity": "common", "keywords": ["taunt"], "text": "嘲讽" },
+    { "id": "F2", "name": "霜狼督军", "faction": "frostWarden", "cost": 4, "type": "minion", "attack": 3, "health": 5, "rarity": "common", "keywords": ["taunt"], "text": "嘲讽" },
+    { "id": "F3", "name": "霜镜傀儡", "faction": "frostWarden", "cost": 3, "type": "minion", "attack": 2, "health": 3, "rarity": "common", "keywords": ["divineShield"], "text": "圣盾" },
+    { "id": "F4", "name": "冰川巨魔", "faction": "frostWarden", "cost": 7, "type": "minion", "attack": 4, "health": 6, "rarity": "epic", "keywords": ["deathrattle", "summon"], "text": "亡语:召唤一个4/4冰川" },
+    { "id": "F5", "name": "雪语祭司", "faction": "frostWarden", "cost": 4, "type": "minion", "attack": 3, "health": 4, "rarity": "rare", "keywords": ["battlecry", "armor"], "text": "战吼:获得2点护甲" },
+    { "id": "F6", "name": "极地元素", "faction": "frostWarden", "cost": 5, "type": "minion", "attack": 3, "health": 5, "rarity": "rare", "keywords": ["battlecry", "freeze"], "text": "战吼:冻结一个敌方随从" },
+    { "id": "F7", "name": "凝霜先知", "faction": "frostWarden", "cost": 5, "type": "minion", "attack": 3, "health": 6, "rarity": "epic", "keywords": ["taunt", "battlecry", "freeze"], "text": "嘲讽。战吼:冻结一个敌方随从" },
+    { "id": "F8", "name": "永冻领主·克莱欧斯", "faction": "frostWarden", "cost": 8, "type": "minion", "attack": 7, "health": 8, "rarity": "legendary", "keywords": ["battlecry", "freeze"], "text": "战吼:冻结所有敌方随从" },
+    { "id": "F9", "name": "寒锥", "faction": "frostWarden", "cost": 1, "type": "spell", "attack": null, "health": null, "rarity": "common", "keywords": ["freeze"], "text": "对一个随从造成2点并冻结" },
+    { "id": "F10", "name": "裂霜", "faction": "frostWarden", "cost": 1, "type": "spell", "attack": null, "health": null, "rarity": "common", "keywords": [], "text": "造成1点;若已冻结则改为3点" },
+    { "id": "F11", "name": "冰盾结界", "faction": "frostWarden", "cost": 2, "type": "spell", "attack": null, "health": null, "rarity": "common", "keywords": ["armor"], "text": "获得3点护甲" },
+    { "id": "F12", "name": "霜爆", "faction": "frostWarden", "cost": 4, "type": "spell", "attack": null, "health": null, "rarity": "rare", "keywords": ["freeze", "aoe"], "text": "冻结所有敌方随从" },
+    { "id": "F13", "name": "永夜降临", "faction": "frostWarden", "cost": 4, "type": "spell", "attack": null, "health": null, "rarity": "rare", "keywords": ["weather"], "text": "召唤凛冬天候" },
+    { "id": "F14", "name": "绝对零度", "faction": "frostWarden", "cost": 5, "type": "spell", "attack": null, "health": null, "rarity": "epic", "keywords": ["aoe"], "text": "对所有敌方随从造成3点" },
+    { "id": "F15", "name": "霜噬战斧", "faction": "frostWarden", "cost": 3, "type": "weapon", "attack": 2, "health": 3, "rarity": "rare", "keywords": ["freeze"], "text": "攻击后冻结目标" },
+    { "id": "F16", "name": "冰封女皇·薇兰娜", "faction": "frostWarden", "cost": 6, "type": "minion", "attack": 4, "health": 7, "rarity": "legendary", "keywords": ["taunt", "freeze", "endOfTurn"], "text": "嘲讽。回合结束时冻结一个敌方随从" },
+
+    { "id": "N1", "name": "灰鬃野狼", "faction": "neutral", "cost": 2, "type": "minion", "attack": 2, "health": 1, "rarity": "common", "keywords": [], "text": "" },
+    { "id": "N2", "name": "拾荒地精", "faction": "neutral", "cost": 3, "type": "minion", "attack": 2, "health": 2, "rarity": "rare", "keywords": ["deathrattle", "draw"], "text": "亡语:抽一张牌" },
+    { "id": "N3", "name": "持盾步兵", "faction": "neutral", "cost": 3, "type": "minion", "attack": 1, "health": 4, "rarity": "common", "keywords": ["taunt"], "text": "嘲讽" },
+    { "id": "N4", "name": "云游术士", "faction": "neutral", "cost": 3, "type": "minion", "attack": 2, "health": 2, "rarity": "rare", "keywords": ["battlecry", "draw"], "text": "战吼:抽一张牌" },
+    { "id": "N5", "name": "爆破傀儡", "faction": "neutral", "cost": 3, "type": "minion", "attack": 2, "health": 2, "rarity": "rare", "keywords": ["deathrattle", "aoe"], "text": "亡语:对所有敌方随从造成1点" },
+    { "id": "N6", "name": "石拳食人魔", "faction": "neutral", "cost": 4, "type": "minion", "attack": 4, "health": 3, "rarity": "common", "keywords": [], "text": "" },
+    { "id": "N7", "name": "潜影刺客", "faction": "neutral", "cost": 3, "type": "minion", "attack": 3, "health": 1, "rarity": "rare", "keywords": ["charge"], "text": "冲锋" },
+    { "id": "N8", "name": "银光祭司", "faction": "neutral", "cost": 4, "type": "minion", "attack": 3, "health": 3, "rarity": "common", "keywords": ["battlecry", "heal"], "text": "战吼:恢复4点生命" },
+    { "id": "N9", "name": "林岩守卫", "faction": "neutral", "cost": 5, "type": "minion", "attack": 2, "health": 6, "rarity": "rare", "keywords": ["taunt"], "text": "嘲讽" },
+    { "id": "N10", "name": "山岭石卫", "faction": "neutral", "cost": 6, "type": "minion", "attack": 4, "health": 5, "rarity": "epic", "keywords": ["taunt", "divineShield"], "text": "嘲讽。圣盾" },
+    { "id": "N11", "name": "灵脉先知·欧拉", "faction": "neutral", "cost": 5, "type": "minion", "attack": 3, "health": 5, "rarity": "legendary", "keywords": ["battlecry", "weather", "draw"], "text": "战吼:当前天候延长1回合;若无则抽2张" },
+    { "id": "N12", "name": "远古巨龙·卡赞", "faction": "neutral", "cost": 8, "type": "minion", "attack": 8, "health": 8, "rarity": "legendary", "keywords": ["battlecry"], "text": "战吼:造成4点伤害,随机分配给敌人" }
+  ]
+}
